@@ -402,3 +402,33 @@ test('connections connect returns the authorization link and never sends app-int
   assert.equal(disable.calls[0].method, 'DELETE');
   assert.equal(disable.calls[0].url, `${WS}/w1/connections/c1/grant`);
 });
+
+test('search sends the words as one query and the filters; prints matches with how to read around them', async () => {
+  const r = await run(['ws', 'search', 'acción', 'solar', '--workspace', 'w1', '--thread', 't1', '--author', 'bob', '--role', 'user', '--no-archived', '--limit', '5'], {
+    route: () => ({
+      data: {
+        items: [{ messageId: 'm1', seq: 12, workspaceId: 'w1', workspaceName: 'Team', threadId: 't1', threadTitle: 'Pricing', role: 'user', authorName: 'Bob', createdAt: '2026-12-04T10:00:00Z', excerpt: 'La Acción Solar', highlights: [[3, 9], [10, 15]] }],
+        hasMore: true, nextCursor: 'abc', searchIncomplete: false,
+      },
+    }),
+  });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.calls[0].url, `${WS}/messages/search?query=acci%C3%B3n+solar&workspaceId=w1&threadId=t1&authorId=bob&role=user&includeArchived=false&limit=5`);
+  assert.equal(finalJson(r.stdout).items[0].messageId, 'm1');
+  const md = await run(['-o', 'markdown', 'ws', 'search', '--phrase', 'Acción Solar'], {
+    route: () => ({ data: { items: [{ messageId: 'm1', seq: 12, workspaceId: 'w1', workspaceName: 'Team', threadId: 't1', threadTitle: 'Pricing', role: 'user', authorName: 'Bob', createdAt: 'x', excerpt: 'La Acción Solar', highlights: [[3, 15]] }], nextCursor: 'abc' } }),
+  });
+  assert.equal(md.calls[0].url, `${WS}/messages/search?query=Acci%C3%B3n+Solar&mode=phrase`);
+  assert.match(md.stdout, /La \*\*Acción Solar\*\*/);
+  assert.match(md.stdout, /devic ws threads messages w1 t1 --after 11 --limit 5/);
+  assert.match(md.stdout, /--cursor abc/);
+});
+
+test('search validates --role and --thread before HTTP', async () => {
+  const bad = await run(['ws', 'search', 'x', '--role', 'system']);
+  assert.notEqual(bad.code, 0);
+  assert.equal(bad.calls.length, 0);
+  const lone = await run(['ws', 'search', 'x', '--thread', 't1']);
+  assert.notEqual(lone.code, 0);
+  assert.equal(lone.calls.length, 0);
+});

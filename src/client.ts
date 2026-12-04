@@ -1380,6 +1380,15 @@ export class DevicApiClient {
     return this.ws('/threads', {}, query);
   }
 
+  /**
+   * Messages containing `query` (keywords, or a phrase with mode=phrase; case
+   * and accents ignored), newest first, across every thread the caller can
+   * read, or one workspace / thread. `{ items, hasMore, nextCursor, searchIncomplete }`.
+   */
+  async searchWorkspaceMessages(query: Query): Promise<unknown> {
+    return this.ws('/messages/search', {}, query);
+  }
+
   /** Private conversations of the account: `{ workspaceId, items }` (workspaceId null before the first one). */
   async listDirectMessages(): Promise<unknown> {
     return this.ws('/direct-messages');

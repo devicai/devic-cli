@@ -85,6 +85,41 @@ async function readKnowledgeSkills(
   return { skills, revision: revisionOf(res) ?? revisionOf(holder) };
 }
 
+/** Matched text in bold, from the excerpt's `[start, end)` ranges. */
+function boldMatches(excerpt: string, ranges: Array<[number, number]> = []): string {
+  let out = '';
+  let at = 0;
+  for (const [a, b] of [...ranges].sort((x, y) => x[0] - y[0])) {
+    if (a < at || b <= a) continue;
+    out += excerpt.slice(at, a) + '**' + excerpt.slice(a, b) + '**';
+    at = b;
+  }
+  return out + excerpt.slice(at);
+}
+
+function searchResults(d: unknown): string {
+  const data = (d ?? {}) as any;
+  const items: any[] = Array.isArray(data.items) ? data.items : [];
+  const lines = [md.h(2, 'Messages found'), ''];
+  if (!items.length) {
+    lines.push(data.searchIncomplete
+      ? '_The search stopped before covering everything: narrow it with --workspace or more words._'
+      : '_No messages match._');
+    return lines.join('\n');
+  }
+  for (const h of items) {
+    const where = h.threadKind === 'direct'
+      ? `Direct message · ${h.threadTitle ?? h.threadId}`
+      : `${h.workspaceName ?? h.workspaceId} › ${h.threadTitle ?? h.threadId}`;
+    lines.push(`- **${h.authorName ?? h.role}** in ${where} — ${h.createdAt}`);
+    lines.push(`  ${boldMatches(String(h.excerpt ?? ''), h.highlights)}`);
+    lines.push(`  ${md.code(`devic ws threads messages ${h.workspaceId} ${h.threadId} --after ${Math.max(0, Number(h.seq) - 1)} --limit 5`)}`);
+  }
+  if (data.searchIncomplete) lines.push('', '_Some threads were not covered: narrow the search._');
+  if (data.nextCursor) lines.push('', `More: --cursor ${data.nextCursor}`);
+  return lines.join('\n');
+}
+
 export function registerWorkspaceCommands(program: Command): void {
   const ws = program
     .command('workspaces')
@@ -121,6 +156,40 @@ export function registerWorkspaceCommands(program: Command): void {
         limit: intOpt(o.limit, '--limit'),
       });
     }, workspacesTable));
+
+  ws.command('search <query...>')
+    .description('Search message text in every thread and direct message you can read (case and accents ignored)')
+    .option('--phrase', 'Match the exact phrase instead of every word in any order')
+    .option('--workspace <wid>', 'Only this workspace')
+    .option('--thread <tid>', 'Only this thread (with --workspace)')
+    .option('--author <id>', 'Only messages by this userUID or assistant id')
+    .option('--role <role>', '"user" or "assistant"')
+    .option('--no-archived', 'Leave archived threads out')
+    .option('--cursor <cursor>', 'nextCursor of the previous page')
+    .option('--limit <n>', 'Results to return (max 100, default 20)')
+    .action(withAction(async (words: unknown, opts: unknown) => {
+      const o = opts as {
+        phrase?: boolean; workspace?: string; thread?: string; author?: string; role?: string;
+        archived?: boolean; cursor?: string; limit?: string;
+      };
+      if (o.role != null && o.role !== 'user' && o.role !== 'assistant') {
+        throw new DevicCliError('--role must be "user" or "assistant".', 'INVALID_USAGE');
+      }
+      if (o.thread && !o.workspace) {
+        throw new DevicCliError('--thread needs --workspace.', 'INVALID_USAGE');
+      }
+      return createClient().searchWorkspaceMessages({
+        query: (words as string[]).join(' '),
+        mode: o.phrase ? 'phrase' : undefined,
+        workspaceId: o.workspace,
+        threadId: o.thread,
+        authorId: o.author,
+        role: o.role,
+        includeArchived: o.archived === false ? 'false' : undefined,
+        cursor: o.cursor,
+        limit: intOpt(o.limit, '--limit'),
+      });
+    }, searchResults));
 
   ws.command('get <wid>')
     .description('Show a workspace')
