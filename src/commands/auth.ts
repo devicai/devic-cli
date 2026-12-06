@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { randomBytes } from 'node:crypto';
 import { loadConfig, saveConfig, deleteConfig } from '../config.js';
 import { DevicApiClient } from '../client.js';
+import { DevicApiError } from '../errors.js';
 import { withAction } from '../helpers.js';
 import { md, getOutputFormat, outputHuman } from '../output.js';
 import {
@@ -117,7 +118,12 @@ export function registerAuthCommands(program: Command): void {
           apiKey: tokens.accessToken,
           baseUrl,
         });
-        await client.getAssistants();
+        // 403 = a valid token without access to assistants (a workspace-only
+        // member, or a narrower scope): still a valid login. Only 401 fails.
+        await client.getAssistants().catch((err: unknown) => {
+          if (err instanceof DevicApiError && err.statusCode === 403) return;
+          throw err;
+        });
 
         saveConfig({
           baseUrl: opts.baseUrl ?? baseUrl,
