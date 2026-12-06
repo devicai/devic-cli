@@ -1661,6 +1661,15 @@ export class DevicApiClient {
     return this.wsJson('POST', `/onboarding/discovery/${what}`, body);
   }
 
+  /** Create (confirm) or dismiss a workspace the discovery proposed. */
+  async decideWorkspaceDiscoveryProposal(
+    key: string,
+    decision: 'confirm' | 'dismiss',
+    body: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    return this.wsJson('POST', `/onboarding/discovery/workspaces/${encodeURIComponent(key)}/${decision}`, body);
+  }
+
   async getWorkspaceAutomationRunSummary(wid: string, runId: string): Promise<unknown> {
     return this.ws(`/${seg(wid)}/automation-runs/${seg(runId)}/summary`);
   }

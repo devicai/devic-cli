@@ -384,6 +384,8 @@ devic ws discovery start --mailbox-source gmail --mailbox-email me@acme.com --ag
 devic ws discovery start --connection <connectionId>   # or read your mailbox connected in Devic with `ws tools run`
 devic ws discovery instructions -o json                # what to do, with the argument schemas
 devic ws discovery canvas company --status ready --data company.json --title "You and your company" --summary "Acme, B2B SaaS"
+devic ws discovery confirm client-acme --threads deal,renewal --invite ana@acme.com   # only with the person's yes
+devic ws discovery dismiss client-acme --thread renewal
 devic ws discovery propose-workspace --data ws.json
 devic ws discovery propose-thread --data thread.json
 devic ws discovery emails --data '[{"id":"…","subject":"…","from":"…","date":"…","opened":true}]'

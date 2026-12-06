@@ -135,6 +135,25 @@ test('discovery: start with own mail access, then canvas, emails, step and finis
   assert.equal(finalJson(finish.stdout).finished, true);
 });
 
+test('discovery confirm and dismiss: threads and invitees as lists', async () => {
+  const c = await run(['ws', 'discovery', 'confirm', 'client-acme', '--threads', 'deal, renewal', '--invite', 'ana@acme.test'], {
+    route: () => ({
+      data: {
+        workspaceId: 'w9',
+        invitations: [{ email: 'ana@acme.test', status: 'invited' }],
+        state: { plan: [{ key: 'client-acme', inPersonal: false, threads: [{ key: 'deal', title: 'Deal', status: 'created', threadId: 't1' }] }] },
+      },
+    }),
+  });
+  assert.equal(c.code, 0, c.stderr);
+  assert.equal(c.calls[0].url, `${WS}/onboarding/discovery/workspaces/client-acme/confirm`);
+  assert.deepEqual(c.calls[0].body, { threads: ['deal', 'renewal'], invite: ['ana@acme.test'] });
+  assert.equal(finalJson(c.stdout).workspaceId, 'w9');
+  const d = await run(['ws', 'discovery', 'dismiss', 'client-acme', '--thread', 'renewal']);
+  assert.equal(d.calls[0].url, `${WS}/onboarding/discovery/workspaces/client-acme/dismiss`);
+  assert.deepEqual(d.calls[0].body, { thread: 'renewal' });
+});
+
 test('discovery start: --connection and --mailbox-source are exclusive; bad status fails before HTTP', async () => {
   const both = await run(['ws', 'discovery', 'start', '--connection', 'c1', '--mailbox-source', 'gmail']);
   assert.notEqual(both.code, 0);

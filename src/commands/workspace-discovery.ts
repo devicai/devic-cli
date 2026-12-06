@@ -266,6 +266,62 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
     .description('Tell the person what you are doing now (shown in the progress bar)')
     .action(withAction(async (text: unknown) => createClient().postWorkspaceDiscovery('steps', { text: text as string })));
 
+  const list = (value?: string) =>
+    value
+      ? value
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      : undefined;
+
+  discovery
+    .command('confirm <workspaceKey>')
+    .description(
+      "Create a proposed workspace, as the canvas button (only with the person's yes): its threads, rules and intro messages; optionally invite key actors of its brief",
+    )
+    .option('--threads <keys>', 'Comma-separated thread keys to keep (default: every proposed thread)')
+    .option('--invite <emails>', 'Comma-separated emails of key actors to invite (they get an email)')
+    .action(withAction(async (key: unknown, opts: unknown) => {
+      const o = opts as { threads?: string; invite?: string };
+      const threads = list(o.threads);
+      const invite = list(o.invite);
+      const r = (await createClient().decideWorkspaceDiscoveryProposal(key as string, 'confirm', {
+        ...(threads ? { threads } : {}),
+        ...(invite ? { invite } : {}),
+      })) as any;
+      const created = itemsOf(r?.state?.plan).find((p: any) => p.key === key);
+      return {
+        key,
+        workspaceId: r?.workspaceId ?? null,
+        inPersonal: !!created?.inPersonal,
+        threads: (created?.threads || []).map((t: any) => ({ key: t.key, title: t.title, status: t.status, threadId: t.threadId ?? null })),
+        invitations: r?.invitations ?? [],
+      };
+    }, (d) => {
+      const r = d as any;
+      const failed = r.invitations.filter((i: any) => i.status !== 'invited');
+      return [
+        md.success(`${r.inPersonal ? 'Threads added to Your Workspace' : 'Workspace created'}: ${r.workspaceId}`),
+        md.table(r.threads, { columns: ['key', 'title', 'status'] }),
+        r.invitations.length
+          ? `Invited: ${r.invitations.filter((i: any) => i.status === 'invited').map((i: any) => i.email).join(', ') || '-'}` +
+            (failed.length ? `\nNot invited: ${failed.map((i: any) => `${i.email} (${i.error})`).join(', ')}` : '')
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+    }));
+
+  discovery
+    .command('dismiss <workspaceKey>')
+    .description('Dismiss a proposed workspace, or one of its threads with --thread')
+    .option('--thread <key>', 'Only this thread')
+    .action(withAction(async (key: unknown, opts: unknown) => {
+      const o = opts as { thread?: string };
+      await createClient().decideWorkspaceDiscoveryProposal(key as string, 'dismiss', o.thread ? { thread: o.thread } : {});
+      return { key, thread: o.thread ?? null, status: 'dismissed' };
+    }, (d) => md.success(`Dismissed ${(d as any).thread ? `thread ${(d as any).thread} of ` : ''}${(d as any).key}.`)));
+
   discovery
     .command('finish')
     .description('Mark the discovery as finished')
