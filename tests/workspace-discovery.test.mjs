@@ -103,6 +103,8 @@ test('discovery: start with own mail access, then canvas, emails, step and finis
   assert.equal(canvas.code, 0, canvas.stderr);
   assert.equal(canvas.calls[0].url, `${WS}/onboarding/discovery/canvas`);
   assert.deepEqual(canvas.calls[0].body, { widget: 'company', status: 'ready', data: { name: 'Acme' } });
+  const titled = await run(['ws', 'discovery', 'canvas', 'role', '--status', 'ready', '--data', '{}', '--title', 'Your role', '--summary', 'CEO']);
+  assert.deepEqual(titled.calls[0].body, { widget: 'role', status: 'ready', data: {}, title: 'Your role', summary: 'CEO' });
 
   const emails = await run(['ws', 'discovery', 'emails', '--data', '[{"id":"m1","subject":"Hi"}]']);
   assert.deepEqual(emails.calls[0].body, { emails: [{ id: 'm1', subject: 'Hi' }] });
@@ -116,6 +118,8 @@ test('discovery: start with own mail access, then canvas, emails, step and finis
 
   const finish = await run(['ws', 'discovery', 'finish']);
   assert.equal(finish.calls[0].url, `${WS}/onboarding/discovery/finish`);
+  // A short summary, not the whole canvas.
+  assert.equal(finalJson(finish.stdout).finished, true);
 });
 
 test('discovery start: --connection and --mailbox-source are exclusive; bad status fails before HTTP', async () => {

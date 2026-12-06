@@ -132,6 +132,30 @@ function discoveryText(d: unknown): string {
   return lines.join('\n\n');
 }
 
+/** What finishing leaves: a short summary, not the whole canvas (see `status`). */
+function finished(d: unknown) {
+  const s = (d as any) ?? {};
+  const plan = itemsOf(s.plan);
+  return {
+    finished: true,
+    finishedAt: s.agent?.finishedAt ?? null,
+    emailsReviewed: s.emailsReviewed ?? 0,
+    emailsOpened: s.emailsOpened ?? 0,
+    widgets: itemsOf(s.widgets).map((w: any) => w.type ?? w.widget),
+    proposedWorkspaces: plan.length,
+    proposedThreads: plan.reduce((n: number, w: any) => n + (w.threads || []).length, 0),
+  };
+}
+
+function finishedText(d: unknown): string {
+  const r = d as ReturnType<typeof finished>;
+  return [
+    md.success('Discovery finished. The user reviews it on the canvas in Devic.'),
+    `Emails reviewed: ${r.emailsReviewed} (${r.emailsOpened} opened) · widgets: ${r.widgets.join(', ') || '-'}`,
+    `Proposed: ${r.proposedWorkspaces} workspaces, ${r.proposedThreads} threads (nothing is created until the user confirms)`,
+  ].join('\n');
+}
+
 function instructionsText(d: unknown): string {
   return String((d as any)?.instructions ?? '');
 }
@@ -178,14 +202,18 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
     .description('Publish a widget: progress, company, role, colleagues, workspaces, integrations, automations')
     .requiredOption('--status <status>', 'searching | ready')
     .requiredOption('--data <json|file|->', 'The widget data (JSON object)')
+    .option('--title <title>', 'The widget title shown on the canvas')
+    .option('--summary <text>', 'One or two lines under the title')
     .action(withAction(async (widget: unknown, opts: unknown) => {
-      const o = opts as { status: string; data: string };
+      const o = opts as { status: string; data: string; title?: string; summary?: string };
       if (!['searching', 'ready'].includes(o.status))
         throw new DevicCliError('--status must be searching or ready.', 'INVALID_USAGE');
       return createClient().postWorkspaceDiscovery('canvas', {
         widget: widget as string,
         status: o.status,
         data: await dataObject(o.data),
+        ...(o.title ? { title: o.title } : {}),
+        ...(o.summary ? { summary: o.summary } : {}),
       });
     }));
 
@@ -221,5 +249,5 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
   discovery
     .command('finish')
     .description('Mark the discovery as finished')
-    .action(withAction(async () => createClient().postWorkspaceDiscovery('finish'), discoveryText));
+    .action(withAction(async () => finished(await createClient().postWorkspaceDiscovery('finish')), finishedText));
 }
