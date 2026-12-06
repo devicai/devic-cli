@@ -296,6 +296,8 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
         inPersonal: !!created?.inPersonal,
         threads: (created?.threads || []).map((t: any) => ({ key: t.key, title: t.title, status: t.status, threadId: t.threadId ?? null })),
         invitations: r?.invitations ?? [],
+        // People outside the organization: not sent until the user confirms them in Devic.
+        pendingInvitations: r?.pendingInvitations ?? null,
       };
     }, (d) => {
       const r = d as any;
@@ -306,6 +308,9 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
         r.invitations.length
           ? `Invited: ${r.invitations.filter((i: any) => i.status === 'invited').map((i: any) => i.email).join(', ') || '-'}` +
             (failed.length ? `\nNot invited: ${failed.map((i: any) => `${i.email} (${i.error})`).join(', ')}` : '')
+          : '',
+        r.pendingInvitations
+          ? `Not sent yet (outside the organization): ${r.pendingInvitations.emails.join(', ')}\nGive the user this link to send or cancel them in Devic: ${r.pendingInvitations.approvalUrl}`
           : '',
       ]
         .filter(Boolean)

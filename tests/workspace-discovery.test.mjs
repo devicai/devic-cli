@@ -149,6 +149,16 @@ test('discovery confirm and dismiss: threads and invitees as lists', async () =>
   assert.equal(c.calls[0].url, `${WS}/onboarding/discovery/workspaces/client-acme/confirm`);
   assert.deepEqual(c.calls[0].body, { threads: ['deal', 'renewal'], invite: ['ana@acme.test'] });
   assert.equal(finalJson(c.stdout).workspaceId, 'w9');
+  const p = await run(['ws', 'discovery', 'confirm', 'client-acme', '--invite', 'ana@beta.test'], {
+    route: () => ({
+      data: {
+        workspaceId: 'w9',
+        pendingInvitations: { emails: ['ana@beta.test'], approvalUrl: 'https://workspaces.devic.ai/workspaces/h/discovery?invites=client-acme' },
+        state: { plan: [] },
+      },
+    }),
+  });
+  assert.equal(finalJson(p.stdout).pendingInvitations.approvalUrl, 'https://workspaces.devic.ai/workspaces/h/discovery?invites=client-acme');
   const d = await run(['ws', 'discovery', 'dismiss', 'client-acme', '--thread', 'renewal']);
   assert.equal(d.calls[0].url, `${WS}/onboarding/discovery/workspaces/client-acme/dismiss`);
   assert.deepEqual(d.calls[0].body, { thread: 'renewal' });
