@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { createClient, readJsonArg, withAction } from '../helpers.js';
 import { md } from '../output.js';
-import { DevicCliError } from '../errors.js';
+import { DevicApiError, DevicCliError } from '../errors.js';
 import { EXIT_CODES } from '../types.js';
 import { dataObject, itemsOf } from './workspace-shared.js';
 
@@ -13,6 +13,22 @@ function positiveSeconds(value: string, flag: string): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) throw new DevicCliError(`${flag} must be a positive number.`, 'INVALID_USAGE');
   return n * 1000;
+}
+
+/** One call at a time per connection: a busy one is retried a few times, briefly. */
+export async function retryWhenBusy<T>(call: () => Promise<T>, waits = [1000, 2000, 4000, 8000]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      const busy =
+        err instanceof DevicApiError &&
+        err.statusCode === 409 &&
+        (err.errorType === 'WORKSPACE_CONNECTION_BUSY' || err.message === 'WORKSPACE_CONNECTION_BUSY');
+      if (!busy || attempt >= waits.length) throw err;
+      await sleep(waits[attempt]);
+    }
+  }
 }
 
 function toolsTable(d: unknown): string {
@@ -68,7 +84,9 @@ export function registerWorkspaceToolCommands(ws: Command): void {
       const client = createClient();
       const args = await dataObject(o.data);
       const body = { arguments: args, ...(o.request ? { requestId: o.request } : {}) };
-      const first = (await client.runWorkspaceConnectionTool(wid as string, cid as string, tool as string, body)) as any;
+      const first = (await retryWhenBusy(() =>
+        client.runWorkspaceConnectionTool(wid as string, cid as string, tool as string, body),
+      )) as any;
       if (first?.status !== 'approval_required' || !o.wait) return first;
       // Waiting on a person: the link goes to stderr so stdout stays the result.
       process.stderr.write(`${approvalText(first)}\n\nWaiting for your decision…\n`);
@@ -89,10 +107,12 @@ export function registerWorkspaceToolCommands(ws: Command): void {
           throw new DevicCliError(`You rejected ${first.requestId}: the tool did not run.`, 'TOOL_REQUEST_REJECTED');
         if (request.state !== 'approved')
           throw new DevicCliError(`Request ${first.requestId} is ${request.state}.`, 'TOOL_REQUEST_NOT_APPROVED');
-        return client.runWorkspaceConnectionTool(wid as string, cid as string, tool as string, {
-          arguments: args,
-          requestId: first.requestId,
-        });
+        return retryWhenBusy(() =>
+          client.runWorkspaceConnectionTool(wid as string, cid as string, tool as string, {
+            arguments: args,
+            requestId: first.requestId,
+          }),
+        );
       }
     }, toolRunText));
 

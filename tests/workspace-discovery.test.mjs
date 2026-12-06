@@ -62,6 +62,19 @@ test('tools run: a read returns its result at once', async () => {
   assert.equal(finalJson(r.stdout).result.successful, true);
 });
 
+test('tools run: a connection busy with another call is retried', async () => {
+  let n = 0;
+  const r = await run(['ws', 'tools', 'run', 'w1', 'c1', 'GMAIL_FETCH_EMAILS', '--data', '{}'], {
+    route: () =>
+      ++n === 1
+        ? { status: 409, json: { error: 'WORKSPACE_CONNECTION_BUSY', code: 'CONFLICT', statusCode: 409 } }
+        : { data: { status: 'completed', readOnly: true, result: { successful: true } } },
+  });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.calls.length, 2);
+  assert.equal(finalJson(r.stdout).result.successful, true);
+});
+
 test('tools run --wait: a write waits for the approval, then runs once with the request id', async () => {
   let polls = 0;
   const r = await run(['ws', 'tools', 'run', 'w1', 'c1', 'GMAIL_SEND_EMAIL', '--data', '{"to":"a@b.test"}', '--wait', '--timeout', '30'], {
