@@ -177,7 +177,7 @@ export const md = {
   status(state: string): string {
     const s = state.toLowerCase();
     if (['completed', 'active', 'success'].includes(s)) return '[OK]';
-    if (['processing', 'queued', 'handed_off'].includes(s)) return '[..]';
+    if (['processing', 'queued', 'handed_off', 'running'].includes(s)) return '[..]';
     if (['paused', 'paused_for_approval', 'paused_for_resume', 'waiting_for_tool_response', 'waiting_for_response'].includes(s)) return '[!!]';
     if (['failed', 'error', 'terminated', 'cancelled', 'approval_rejected', 'guardrail_trigger'].includes(s)) return '[XX]';
     return '[--]';
