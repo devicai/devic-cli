@@ -1619,6 +1619,58 @@ export class DevicApiClient {
     return this.wsJson(enabled ? 'POST' : 'DELETE', `/${seg(wid)}/connections/${seg(cid)}/grant`, enabled ? {} : undefined);
   }
 
+  // Tools of a connection, run by a person (CLI/agent), outside any assistant
+
+  /** Names and descriptions; `tool` (comma-separated names) adds those tools' arguments schemas. */
+  async listWorkspaceConnectionTools(wid: string, cid: string, tool?: string): Promise<unknown> {
+    return this.ws(`/${seg(wid)}/connections/${seg(cid)}/tools`, {}, tool ? { tool } : undefined);
+  }
+
+  /** Reads run at once; writes return `approval_required` until approved in the app. */
+  async runWorkspaceConnectionTool(
+    wid: string,
+    cid: string,
+    name: string,
+    body: { arguments: Record<string, unknown>; requestId?: string },
+  ): Promise<unknown> {
+    return this.wsJson('POST', `/${seg(wid)}/connections/${seg(cid)}/tools/${seg(name)}/run`, body);
+  }
+
+  async getWorkspaceToolRequest(wid: string, id: string): Promise<unknown> {
+    return this.ws(`/${seg(wid)}/tool-requests/${seg(id)}`);
+  }
+
+  // Discovery onboarding run by the person's coding agent (agent mode)
+
+  async getWorkspaceDiscovery(): Promise<unknown> {
+    return this.ws('/onboarding/discovery');
+  }
+
+  async startWorkspaceDiscoveryAgent(body: Record<string, unknown>): Promise<unknown> {
+    return this.wsJson('POST', '/onboarding/discovery/agent', body);
+  }
+
+  async getWorkspaceDiscoveryInstructions(): Promise<unknown> {
+    return this.ws('/onboarding/discovery/agent/instructions');
+  }
+
+  /** `canvas`, `workspaces`, `threads`, `emails`, `steps` or `finish`. */
+  async postWorkspaceDiscovery(
+    what: 'canvas' | 'workspaces' | 'threads' | 'emails' | 'steps' | 'finish',
+    body: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    return this.wsJson('POST', `/onboarding/discovery/${what}`, body);
+  }
+
+  /** Create (confirm) or dismiss a workspace the discovery proposed. */
+  async decideWorkspaceDiscoveryProposal(
+    key: string,
+    decision: 'confirm' | 'dismiss',
+    body: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    return this.wsJson('POST', `/onboarding/discovery/workspaces/${encodeURIComponent(key)}/${decision}`, body);
+  }
+
   async getWorkspaceAutomationRunSummary(wid: string, runId: string): Promise<unknown> {
     return this.ws(`/${seg(wid)}/automation-runs/${seg(runId)}/summary`);
   }

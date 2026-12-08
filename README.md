@@ -372,7 +372,40 @@ devic ws connections list <wid>
 devic ws connections connect <wid> gmail --scope workspace --name "Sales Gmail"   # prints the authorization link
 devic ws connections reconnect <wid> <connectionId>
 devic ws connections enable|disable <wid> <connectionId>                           # your own account here
+
+# Run a connection's tools as yourself (reads at once; writes after you approve them in Devic)
+devic ws tools list <wid> <connectionId>                                           # marks the read-only tools
+devic ws tools run <wid> <connectionId> GMAIL_FETCH_EMAILS --data '{"max_results":20}'
+devic ws tools run <wid> <connectionId> GMAIL_SEND_EMAIL --data mail.json --wait    # prints the approval link, waits, runs once
+devic ws tools request <wid> <requestId>
+
+# Onboarding discovery run by your coding agent: the email stays on this computer
+devic ws discovery start --mailbox-source gmail --mailbox-email me@acme.com --agent-name "Claude Code"
+devic ws discovery start --connection <connectionId>   # or read your mailbox connected in Devic with `ws tools run`
+devic ws discovery instructions -o json                # what to do, with the argument schemas
+devic ws discovery canvas company --status ready --data company.json --title "You and your company" --summary "Acme, B2B SaaS"
+devic ws discovery confirm client-acme --threads deal,renewal --invite ana@acme.com   # only with the person's yes
+devic ws discovery dismiss client-acme --thread renewal
+devic ws discovery propose-workspace --data ws.json
+devic ws discovery propose-thread --data thread.json
+devic ws discovery emails --data '[{"id":"…","subject":"…","from":"…","date":"…","opened":true}]'
+devic ws discovery step "Reading the sent emails of November"
+devic ws discovery finish
 ```
+
+**`tools run`** acts as you, never as the account's API key alone. Read-only
+tools (marked by the provider, plus Devic's known mailbox reads) run at once.
+Any other tool returns `approval_required` with an `approvalUrl`: approve or
+reject it in Devic (the CLI cannot approve), then run it with `--request <id>`
+and the same arguments, or pass `--wait` to do both. An approved request runs
+once and expires after 30 minutes. MCP connections always need approval.
+
+**`discovery`** is the onboarding discovery run by your own coding agent. It
+reads your mailbox on this computer (its own mail tools, or your mailbox
+connected in Devic through `ws tools run`) and sends Devic only the results:
+the canvas widgets, the proposed workspaces and threads (without attachments),
+the metadata of the emails it looked at and its progress. You watch the canvas
+in the app and confirm what to create there.
 
 **`send --wait`** polls `GET .../messages?after=<seq of your message>` until
 every invocation the message started is terminal (`completed`, `failed`,
