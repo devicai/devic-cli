@@ -34,6 +34,13 @@ export async function retryWhenBusy<T>(call: () => Promise<T>, waits = [1000, 20
 function toolsTable(d: unknown): string {
   const items = itemsOf(d, 'items');
   if (!items.length) return '_No tools._';
+  // --tool: each tool with its arguments schema.
+  if (items.some((t: any) => t.parameters))
+    return items
+      .map((t: any) =>
+        [`### ${t.name}${t.readOnly ? ' (read-only)' : ' (needs approval)'}`, String(t.description ?? ''),
+          '```json\n' + JSON.stringify(t.parameters ?? {}, null, 2) + '\n```'].join('\n\n'))
+      .join('\n\n');
   return md.table(
     items.map((t: any) => ({
       name: t.name,
@@ -69,8 +76,10 @@ export function registerWorkspaceToolCommands(ws: Command): void {
   tools
     .command('list <wid> <connectionId>')
     .description('Tools of a connection you can use in this workspace, marking the read-only ones')
-    .action(withAction(async (wid: unknown, cid: unknown) =>
-      createClient().listWorkspaceConnectionTools(wid as string, cid as string), toolsTable));
+    .option('--tool <names>', 'Only these tools (comma-separated), with their arguments schema')
+    .action(withAction(async (wid: unknown, cid: unknown, opts: unknown) =>
+      createClient().listWorkspaceConnectionTools(wid as string, cid as string, (opts as { tool?: string }).tool),
+      toolsTable));
 
   tools
     .command('run <wid> <connectionId> <tool>')

@@ -1621,8 +1621,9 @@ export class DevicApiClient {
 
   // Tools of a connection, run by a person (CLI/agent), outside any assistant
 
-  async listWorkspaceConnectionTools(wid: string, cid: string): Promise<unknown> {
-    return this.ws(`/${seg(wid)}/connections/${seg(cid)}/tools`);
+  /** Names and descriptions; `tool` (comma-separated names) adds those tools' arguments schemas. */
+  async listWorkspaceConnectionTools(wid: string, cid: string, tool?: string): Promise<unknown> {
+    return this.ws(`/${seg(wid)}/connections/${seg(cid)}/tools`, {}, tool ? { tool } : undefined);
   }
 
   /** Reads run at once; writes return `approval_required` until approved in the app. */
