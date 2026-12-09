@@ -205,9 +205,10 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
     .option('--connection <connectionId>', 'Read your mailbox connected in Devic (see `devic ws connections list`)')
     .option('--mailbox-source <source>', `Read with your own mail access: ${MAIL_SOURCES.join(' | ')}`)
     .option('--mailbox-email <email>', 'The address of the mailbox you read')
+    .option('--slack <connectionId>', 'Your Slack connected in Devic to read too (default: the first one you have, if any)')
     .option('--agent-name <name>', 'Shown on the canvas, e.g. "Claude Code"')
     .action(withAction(async (opts: unknown) => {
-      const o = opts as { connection?: string; mailboxSource?: string; mailboxEmail?: string; agentName?: string };
+      const o = opts as { connection?: string; mailboxSource?: string; mailboxEmail?: string; slack?: string; agentName?: string };
       if (o.connection && (o.mailboxSource || o.mailboxEmail))
         throw new DevicCliError('Pass --connection or --mailbox-source/--mailbox-email, not both.', 'INVALID_USAGE');
       if (o.mailboxSource && !MAIL_SOURCES.includes(o.mailboxSource))
@@ -217,6 +218,7 @@ export function registerWorkspaceDiscoveryCommands(ws: Command): void {
         ...(o.mailboxSource || o.mailboxEmail
           ? { mailbox: { source: o.mailboxSource ?? 'email', ...(o.mailboxEmail ? { email: o.mailboxEmail } : {}) } }
           : {}),
+        ...(o.slack ? { slackConnectionId: o.slack } : {}),
         ...(o.agentName ? { agentName: o.agentName } : {}),
       });
     }, instructionsText));
