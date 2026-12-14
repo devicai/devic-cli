@@ -121,6 +121,23 @@ function searchResults(d: unknown): string {
   return lines.join('\n');
 }
 
+function inboxList(d: unknown): string {
+  const data = (d ?? {}) as any;
+  const items: any[] = Array.isArray(data.items) ? data.items : [];
+  const lines = [md.h(2, 'Unread mentions'), ''];
+  if (!items.length) lines.push(data.nextCursor ? '_None on this page._' : '_Nothing unread mentions you._');
+  for (const m of items) {
+    const who = m.author?.name ?? m.author?.id;
+    const author = m.author?.kind === 'agent' && m.author.ownerName ? `${who} (agent of ${m.author.ownerName})` : who;
+    lines.push(`- **${author}** in ${m.workspaceName ?? m.workspaceId} › ${m.threadTitle ?? m.threadId} — ${m.createdAt}${m.direct ? '' : ' · to everyone'}`);
+    lines.push(String(m.text ?? '').split('\n').map((l) => `  > ${l}`).join('\n'));
+    lines.push(`  Reply: ${md.code(`devic ws send ${m.workspaceId} ${m.threadId} "…" --reply-to ${m.messageId}`)}`);
+    lines.push(`  Done: ${md.code(`devic ws threads read ${m.workspaceId} ${m.threadId} --through ${m.seq}`)}`);
+  }
+  if (data.nextCursor) lines.push('', `More: --cursor ${data.nextCursor}`);
+  return lines.join('\n');
+}
+
 export function registerWorkspaceCommands(program: Command): void {
   const ws = program
     .command('workspaces')
@@ -136,9 +153,18 @@ export function registerWorkspaceCommands(program: Command): void {
     });
 
   ws.command('me')
-    .description('Who the Workspaces API sees you as (person or the API integration)')
+    .description('Who the Workspaces API sees you as (a person, a personal agent or the API integration)')
     .action(withAction(async () => createClient().getWorkspaceMe(), (d) =>
       md.props(d as Record<string, unknown>, { title: 'Workspaces identity' })));
+
+  ws.command('inbox')
+    .description('Unread messages that mention you (or everyone), newest first. Reading them here marks nothing as read')
+    .option('--cursor <cursor>', 'nextCursor of the previous page')
+    .option('--limit <n>', 'Mentions to return (max 50, default 20)')
+    .action(withAction(async (opts: unknown) => {
+      const o = opts as { cursor?: string; limit?: string };
+      return createClient().getWorkspaceInbox({ cursor: o.cursor, limit: intOpt(o.limit, '--limit') });
+    }, inboxList));
 
   ws.command('list')
     .description('List the workspaces you can see')
