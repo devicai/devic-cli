@@ -1389,6 +1389,14 @@ export class DevicApiClient {
     return this.ws('/messages/search', {}, query);
   }
 
+  /**
+   * Unread messages that mention the caller (or everyone), newest first, across
+   * its workspaces: `{ items, nextCursor }`. Nothing is marked as read.
+   */
+  async getWorkspaceInbox(query?: Query): Promise<unknown> {
+    return this.ws('/inbox', {}, query);
+  }
+
   /** Private conversations of the account: `{ workspaceId, items }` (workspaceId null before the first one). */
   async listDirectMessages(): Promise<unknown> {
     return this.ws('/direct-messages');

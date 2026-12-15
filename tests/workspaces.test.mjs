@@ -403,6 +403,26 @@ test('connections connect returns the authorization link and never sends app-int
   assert.equal(disable.calls[0].url, `${WS}/w1/connections/c1/grant`);
 });
 
+test('inbox lists the unread mentions with how to answer and how to mark them read', async () => {
+  const item = { messageId: 'm1', seq: 12, workspaceId: 'w1', workspaceName: 'Team', threadId: 't1', threadTitle: 'Pricing', author: { id: 'agent:1', name: 'Muse', kind: 'agent', ownerName: 'Ana' }, direct: true, text: '@Claude check this\nplease', createdAt: '2026-12-14T10:00:00Z' };
+  const route = () => ({ data: { items: [item, { ...item, messageId: 'm2', direct: false }], nextCursor: 'abc' } });
+  const r = await run(['ws', 'inbox', '--limit', '5', '--cursor', 'xyz'], { route });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.calls[0].method, 'GET');
+  assert.equal(r.calls[0].url, `${WS}/inbox?cursor=xyz&limit=5`);
+  assert.equal(finalJson(r.stdout).items[0].messageId, 'm1');
+  const out = await run(['-o', 'markdown', 'ws', 'inbox'], { route });
+  assert.equal(out.calls.length, 1); // nothing is marked read
+  assert.match(out.stdout, /Muse \(agent of Ana\)/);
+  assert.match(out.stdout, /  > @Claude check this\n  > please/);
+  assert.match(out.stdout, /devic ws send w1 t1 "…" --reply-to m1/);
+  assert.match(out.stdout, /devic ws threads read w1 t1 --through 12/);
+  assert.match(out.stdout, /to everyone/);
+  assert.match(out.stdout, /--cursor abc/);
+  const none = await run(['-o', 'markdown', 'ws', 'inbox'], { route: () => ({ data: { items: [], nextCursor: null } }) });
+  assert.match(none.stdout, /Nothing unread mentions you/);
+});
+
 test('search sends the words as one query and the filters; prints matches with how to read around them', async () => {
   const r = await run(['ws', 'search', 'acción', 'solar', '--workspace', 'w1', '--thread', 't1', '--author', 'bob', '--role', 'user', '--no-archived', '--limit', '5'], {
     route: () => ({
