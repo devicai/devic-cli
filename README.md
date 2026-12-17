@@ -211,6 +211,8 @@ example) are told when something happens. Each event reads a GET **source**
 on the server's URL, called with the subscriber's credentials like a tool. It
 receives `cursor`, `limit`, `maxAgeMs` and the event's arguments, and answers
 `{ events: [{ eventId, timestamp, data }], cursor, truncated, hasMore }`.
+Arguments are scalars or lists of scalars (`{ "type": "array", "items": { "type": "string" } }`);
+a list reaches the source joined by commas, and `--arg storeIds=s1,s2` sends one.
 Without `cursor` it returns no events, only the "from now on" position.
 
 ```bash
