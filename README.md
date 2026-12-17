@@ -203,6 +203,45 @@ Credentials come back masked (`••••••••`). Sending a masked valu
 update keeps the stored secret, so the usual `get` → edit → `update` round trip
 is safe; send a real value to change it.
 
+#### MCP events
+
+A published REST tool server can offer MCP events: clients subscribed through
+its MCP (Claude Code with `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`, for
+example) are told when something happens. Each event reads a GET **source**
+on the server's URL, called with the subscriber's credentials like a tool. It
+receives `cursor`, `limit`, `maxAgeMs` and the event's arguments, and answers
+`{ events: [{ eventId, timestamp, data }], cursor, truncated, hasMore }`.
+Without `cursor` it returns no events, only the "from now on" position.
+
+```bash
+devic tool-servers events list <serverId>
+devic tool-servers events get <serverId> order.created
+devic tool-servers events add <serverId> --from-json event.json
+devic tool-servers events update <serverId> order.created --from-json '{"title":"New order"}'
+devic tool-servers events delete <serverId> order.created
+devic tool-servers events set <serverId> --from-json events.json   # replace all; [] removes them
+
+# Check the source against the contract: first "from now on", then from its cursor
+devic tool-servers events test <serverId> order.created
+devic tool-servers events test <serverId> order.created --cursor <cursor> --arg storeId=42
+
+# Let a model write the payload schema from the events the source returns
+devic tool-servers events suggest-schema <serverId> order.created --cursor <cursor> --apply
+```
+
+`event.json`:
+
+```json
+{
+  "name": "order.created",
+  "title": "New order",
+  "description": "A customer placed an order. Read it with get_order.",
+  "source": { "endpoint": "/orders/events" },
+  "inputSchema": { "type": "object", "properties": { "storeId": { "type": "string" } } },
+  "payloadSchema": { "type": "object" }
+}
+```
+
 ### Integrations & Triggers
 
 Connect apps (Gmail, Drive, HubSpot…) and start agents/assistants from their

@@ -13,6 +13,7 @@ import { md } from '../output.js';
 import { DevicCliError } from '../errors.js';
 import { assertValidPayload } from '../validation.js';
 import type { ToolServerDto, ToolDefinition } from '../types.js';
+import { registerToolServerEventCommands } from './tool-server-events.js';
 
 type DevicApiClient = ReturnType<typeof createClient>;
 
@@ -319,6 +320,8 @@ export function registerToolServerCommands(program: Command): void {
     );
 
   // ── Tools subcommand ──
+
+  registerToolServerEventCommands(ts);
 
   const tools = ts.command('tools').description('Manage tools within a tool server');
 

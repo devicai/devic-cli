@@ -14,6 +14,9 @@ import type {
   AgentThreadDto,
   AgentDto,
   ToolServerDto,
+  McpEventType,
+  McpEventSourceTest,
+  McpEventSchemaSuggestion,
   ToolDefinition,
   ApiError,
   IntegrationAuth,
@@ -543,6 +546,30 @@ export class DevicApiClient {
     return this.request(`/api/v1/tool-servers/${toolServerId}/tools/${toolName}/test`, {
       method: 'POST',
       body: JSON.stringify({ parameters }),
+    });
+  }
+
+  // ── MCP events of a tool server ──
+
+  /** Calls an event's source (saved or not) and checks it against the events contract. */
+  async testEventSource(
+    toolServerId: string,
+    body: { event: McpEventType; cursor?: string; arguments?: Record<string, unknown>; limit?: number },
+  ): Promise<McpEventSourceTest> {
+    return this.request(`/api/v1/tool-servers/${toolServerId}/events/test`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  /** Asks a model for an event's payload schema from its source's events. Saves nothing. */
+  async suggestEventPayloadSchema(
+    toolServerId: string,
+    body: { event: McpEventType; cursor?: string; arguments?: Record<string, unknown> },
+  ): Promise<McpEventSchemaSuggestion> {
+    return this.request(`/api/v1/tool-servers/${toolServerId}/events/payload-schema`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     });
   }
 

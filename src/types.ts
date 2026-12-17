@@ -391,6 +391,53 @@ export interface ToolServerDto {
   imageUrl?: string;
   type?: ToolServerType;
   integration?: ToolServerIntegration;
+  /** MCP events the published MCP offers (REST servers only). */
+  mcpEvents?: McpEventType[];
+}
+
+/**
+ * An MCP event a published MCP offers. `source.endpoint` is a GET path on the
+ * server url answering { events: [{ eventId, timestamp, data }], cursor,
+ * truncated, hasMore } for cursor, limit, maxAgeMs and the arguments.
+ */
+export interface McpEventType {
+  name: string;
+  title?: string;
+  description: string;
+  inputSchema?: {
+    type: 'object';
+    properties?: Record<string, { type: 'string' | 'number' | 'integer' | 'boolean'; description?: string }>;
+    required?: string[];
+  };
+  payloadSchema?: Record<string, unknown>;
+  source: { endpoint: string };
+}
+
+export interface McpEventSourceTest {
+  /** Follows the contract and the data matches the payload schema. */
+  success: boolean;
+  /** Where the answer breaks the events contract. */
+  problems: string[];
+  /** Where an occurrence's data does not match the event's payload schema. */
+  payloadProblems?: string[];
+  page?: {
+    events?: Array<{ eventId: string; timestamp: string; data: Record<string, unknown> }>;
+    cursor?: string | null;
+    truncated?: boolean;
+    hasMore?: boolean;
+  };
+  requestUrl: string;
+  query: Record<string, unknown>;
+  executionTimeMs: number;
+}
+
+export interface McpEventSchemaSuggestion {
+  payloadSchema?: Record<string, unknown>;
+  notes?: string;
+  error?: string;
+  basedOn: 'events' | 'description';
+  sampleCount: number;
+  sourceProblems: string[];
 }
 
 export interface ToolDefinition {
