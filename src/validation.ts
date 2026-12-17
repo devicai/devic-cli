@@ -283,8 +283,10 @@ const TOOL_SERVER_SCHEMA: Schema = {
     'toolDefinitions',
     'authenticationConfig',
     'imageUrl',
+    'mcpEvents',
   ],
   aliases: {
+    events: { suggestion: 'Use `mcpEvents` (array of MCP events: `name`, `description`, `source.endpoint`, ...).' },
     tools: {
       suggestion:
         'Use `toolDefinitions` (array of tool definition objects with `type`, `function`, `endpoint`, `method`, ...).',
