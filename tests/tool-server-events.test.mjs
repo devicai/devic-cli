@@ -81,6 +81,23 @@ test('test sends the saved event, cursor and typed arguments', async () => {
   assert.deepEqual(call.body, { event: order, cursor: 'c1', arguments: { storeId: 42, vip: true, code: '007' } });
 });
 
+test('test sends a list argument as an array, its items typed', async () => {
+  const listed = {
+    ...order,
+    inputSchema: { type: 'object', properties: {
+      storeIds: { type: 'array', items: { type: 'string' } },
+      sizes: { type: 'array', items: { type: 'integer' } },
+    } },
+  };
+  const r = await run(['tool-servers', 'events', 'test', 'ts1', 'order.created', '--arg', 'storeIds=s1, s2', '--arg', 'sizes=1,2'], {
+    events: [listed],
+    answers: { test: { success: true, problems: [], page: { events: [], cursor: 'c1' }, requestUrl: 'x', query: {}, executionTimeMs: 3 } },
+  });
+  assert.equal(r.code, 0, r.stderr);
+  const call = r.calls.find(c => c.url.endsWith('/events/test'));
+  assert.deepEqual(call.body.arguments, { storeIds: ['s1', 's2'], sizes: [1, 2] });
+});
+
 test('test tells contract problems apart from payload schema mismatches', async () => {
   const r = await run(['tool-servers', 'events', 'test', 'ts1', 'order.created', '--cursor', 'c1'], {
     output: 'human',

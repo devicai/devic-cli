@@ -7,7 +7,7 @@ import type { McpEventType, McpEventSourceTest, McpEventSchemaSuggestion } from 
 type DevicApiClient = ReturnType<typeof createClient>;
 
 const CONTRACT =
-  'The source is a GET path on the server URL. It receives cursor, limit, maxAgeMs and the event arguments as query parameters, and answers { events: [{ eventId, timestamp, data }], cursor, truncated, hasMore }. Without cursor: no events, only the "from now on" cursor.';
+  'The source is a GET path on the server URL. It receives cursor, limit, maxAgeMs and the event arguments as query parameters (a list argument joined by commas), and answers { events: [{ eventId, timestamp, data }], cursor, truncated, hasMore }. Without cursor: no events, only the "from now on" cursor.';
 
 async function currentEvents(client: DevicApiClient, toolServerId: string): Promise<McpEventType[]> {
   const server = await client.getToolServer(toolServerId);
@@ -33,7 +33,8 @@ async function saveEvents(client: DevicApiClient, toolServerId: string, events: 
 
 /**
  * `--arg key=value` (repeatable) into arguments typed as the event declares
- * them; an undeclared one is guessed (numbers and booleans as such).
+ * them; an undeclared one is guessed (numbers and booleans as such). A list
+ * argument takes its values comma-separated: `--arg threadIds=a,b`.
  */
 function parseArgs(values: string[] | undefined, event: McpEventType): Record<string, unknown> | undefined {
   if (!values?.length) return undefined;
@@ -43,7 +44,17 @@ function parseArgs(values: string[] | undefined, event: McpEventType): Record<st
     if (at <= 0) throw new DevicCliError(`--arg expects key=value, got "${pair}".`, 'INVALID_USAGE');
     const key = pair.slice(0, at);
     const raw = pair.slice(at + 1);
-    const declared = event.inputSchema?.properties?.[key]?.type;
+    const schema = event.inputSchema?.properties?.[key];
+    if (schema?.type === 'array') {
+      const itemType = schema.items?.type;
+      out[key] = raw
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .map((v) => (itemType === 'number' || itemType === 'integer' ? Number(v) : itemType === 'boolean' ? v === 'true' : v));
+      continue;
+    }
+    const declared = schema?.type;
     out[key] =
       declared === 'string'
         ? raw

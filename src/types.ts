@@ -406,7 +406,16 @@ export interface McpEventType {
   description: string;
   inputSchema?: {
     type: 'object';
-    properties?: Record<string, { type: 'string' | 'number' | 'integer' | 'boolean'; description?: string }>;
+    /** Scalars, or lists of scalars (sent to the source comma-joined). */
+    properties?: Record<
+      string,
+      {
+        type: 'string' | 'number' | 'integer' | 'boolean' | 'array';
+        items?: { type: 'string' | 'number' | 'integer' | 'boolean'; enum?: unknown[] };
+        enum?: unknown[];
+        description?: string;
+      }
+    >;
     required?: string[];
   };
   payloadSchema?: Record<string, unknown>;
