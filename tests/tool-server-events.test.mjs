@@ -11,7 +11,7 @@ const order = {
 };
 
 /** Runs the CLI against a fake API holding one tool server with `events`. */
-async function run(args, { events = [order], input, answers = {} } = {}) {
+async function run(args, { events = [order], input, answers = {}, output = 'json' } = {}) {
   const calls = [];
   let stored = events;
   const server = createServer(async (req, res) => {
@@ -29,7 +29,7 @@ async function run(args, { events = [order], input, answers = {} } = {}) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
-    const child = spawn(process.execPath, ['bin/devic.js', '-o', 'json', ...args], {
+    const child = spawn(process.execPath, ['bin/devic.js', '-o', output, ...args], {
       env: { ...process.env, DEVIC_API_KEY: 'test-only', DEVIC_BASE_URL: `http://127.0.0.1:${server.address().port}` },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -79,6 +79,20 @@ test('test sends the saved event, cursor and typed arguments', async () => {
   assert.equal(r.code, 0, r.stderr);
   const call = r.calls.find(c => c.url.endsWith('/events/test'));
   assert.deepEqual(call.body, { event: order, cursor: 'c1', arguments: { storeId: 42, vip: true, code: '007' } });
+});
+
+test('test tells contract problems apart from payload schema mismatches', async () => {
+  const r = await run(['tool-servers', 'events', 'test', 'ts1', 'order.created', '--cursor', 'c1'], {
+    output: 'human',
+    answers: { test: {
+      success: false, problems: [], payloadProblems: ['events[0].data.total must be number'],
+      page: { events: [], cursor: 'c2' }, requestUrl: 'x', query: {}, executionTimeMs: 3,
+    } },
+  });
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /Follows the contract:\*\* Yes/);
+  assert.match(r.stdout, /Data matches the payload schema:\*\* No/);
+  assert.match(r.stdout, /events\[0\]\.data\.total must be number/);
 });
 
 test('suggest-schema prints the suggestion and saves it only with --apply', async () => {

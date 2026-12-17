@@ -414,8 +414,12 @@ export interface McpEventType {
 }
 
 export interface McpEventSourceTest {
+  /** Follows the contract and the data matches the payload schema. */
   success: boolean;
+  /** Where the answer breaks the events contract. */
   problems: string[];
+  /** Where an occurrence's data does not match the event's payload schema. */
+  payloadProblems?: string[];
   page?: {
     events?: Array<{ eventId: string; timestamp: string; data: Record<string, unknown> }>;
     cursor?: string | null;

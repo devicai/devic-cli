@@ -101,13 +101,16 @@ function formatEvent(e: McpEventType): string {
 
 function formatTest(r: McpEventSourceTest): string {
   const lines = [md.h(2, 'Event Source Test'), ''];
-  lines.push(`**Follows the contract:** ${r.success ? 'Yes' : 'No'}`);
+  lines.push(`**Follows the contract:** ${r.problems?.length ? 'No' : 'Yes'}`);
+  if (r.payloadProblems) lines.push(`**Data matches the payload schema:** ${r.payloadProblems.length ? 'No' : 'Yes'}`);
   if (r.requestUrl) {
     const query = new URLSearchParams(Object.entries(r.query ?? {}).map(([k, v]) => [k, String(v)])).toString();
     lines.push(`**Request:** ${md.code(`GET ${r.requestUrl}${query ? `?${query}` : ''}`)}`);
   }
   if (r.executionTimeMs != null) lines.push(`**Execution Time:** ${r.executionTimeMs}ms`);
   if (r.problems?.length) lines.push('', md.h(3, 'Problems'), md.list(r.problems));
+  if (r.payloadProblems?.length)
+    lines.push('', md.h(3, 'Payload schema mismatches'), md.list(r.payloadProblems));
   if (r.page) {
     lines.push('', `**Events:** ${r.page.events?.length ?? 0} · **Next cursor:** ${md.code(String(r.page.cursor ?? null))}`);
     lines.push('', md.codeBlock(JSON.stringify(r.page, null, 2), 'json'));
