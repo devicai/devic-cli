@@ -1675,6 +1675,20 @@ export class DevicApiClient {
     return this.ws(`/${seg(wid)}/tool-requests/${seg(id)}`);
   }
 
+  // Guided setup of a new account, run by the person's coding agent
+
+  async getOnboarding(): Promise<unknown> {
+    return this.request('/api/v1/onboarding');
+  }
+
+  async getOnboardingInstructions(): Promise<unknown> {
+    return this.request('/api/v1/onboarding/agent/instructions');
+  }
+
+  async postOnboarding(what: 'agent' | 'canvas' | 'use-case' | 'steps' | 'finish', body: Record<string, unknown>): Promise<unknown> {
+    return this.request(`/api/v1/onboarding/${what}`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
   // Discovery onboarding run by the person's coding agent (agent mode)
 
   async getWorkspaceDiscovery(): Promise<unknown> {

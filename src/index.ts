@@ -22,6 +22,7 @@ import { registerSkillCommands } from './commands/skills.js';
 import { registerEnvironmentCommands } from './commands/environments.js';
 import { registerSandboxCommands } from './commands/sandbox.js';
 import { registerCodeSnippetCommands } from './commands/code-snippets.js';
+import { registerOnboardingCommands } from './commands/onboarding.js';
 import { registerWorkspaceCommands } from './commands/workspaces.js';
 
 const pkg = JSON.parse(
@@ -60,6 +61,7 @@ registerSkillCommands(program);
 registerEnvironmentCommands(program);
 registerSandboxCommands(program);
 registerCodeSnippetCommands(program);
+registerOnboardingCommands(program);
 registerWorkspaceCommands(program);
 
 // Global error handler
