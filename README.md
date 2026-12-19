@@ -155,6 +155,20 @@ devic agents costs monthly <agentId> --start-month 2024-01 --end-month 2024-06
 devic agents costs summary <agentId>
 ```
 
+### Tenant tiers
+
+Plans (usage limits) you give to your own customers.
+
+```bash
+devic tenant-tiers list
+devic tenant-tiers get pro
+devic tenant-tiers create --from-json tier.json
+devic tenant-tiers update pro --from-json changes.json
+devic tenant-tiers delete pro
+```
+
+`tier.json`: `{"tierId":"pro","name":"Pro","rules":[{"scope":"tenant","metric":"cost","windowUnit":"month","windowEvery":1,"limit":20}]}`. `metric` is `cost` (USD) or `tokens`; `scope` is `tenant` or `subtenant`.
+
 ### Tool Servers
 
 ```bash

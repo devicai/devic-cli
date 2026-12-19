@@ -22,6 +22,7 @@ import { registerSkillCommands } from './commands/skills.js';
 import { registerEnvironmentCommands } from './commands/environments.js';
 import { registerSandboxCommands } from './commands/sandbox.js';
 import { registerCodeSnippetCommands } from './commands/code-snippets.js';
+import { registerTenantTierCommands } from './commands/tenant-tiers.js';
 import { registerOnboardingCommands } from './commands/onboarding.js';
 import { registerWorkspaceCommands } from './commands/workspaces.js';
 
@@ -61,6 +62,7 @@ registerSkillCommands(program);
 registerEnvironmentCommands(program);
 registerSandboxCommands(program);
 registerCodeSnippetCommands(program);
+registerTenantTierCommands(program);
 registerOnboardingCommands(program);
 registerWorkspaceCommands(program);
 
