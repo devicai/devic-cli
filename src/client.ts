@@ -642,6 +642,20 @@ export class DevicApiClient {
     );
   }
 
+  async setEnvironmentLinkAccess(environmentId: string, access: string): Promise<unknown> {
+    return this.request(`/api/v1/environments/${encodeURIComponent(environmentId)}/link`, {
+      method: 'PATCH',
+      body: JSON.stringify({ access }),
+    });
+  }
+
+  async getEnvironmentLink(environmentId: string): Promise<unknown> {
+    return this.request(`/api/v1/environments/${encodeURIComponent(environmentId)}/link`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
   async initializeEnvironmentSnapshot(environmentId: string): Promise<unknown> {
     return this.request(
       `/api/v1/environments/${environmentId}/snapshot/initialize`,
