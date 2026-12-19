@@ -8,7 +8,7 @@ function onboardingText(d: unknown): string {
   if (!o) return '_The setup has not started._ Run `devic onboarding start`.';
   return [
     `**${o.company?.name ?? 'Onboarding'}**: ${o.status}`,
-    o.useCase ? `Use case: ${o.useCase.key}` : '',
+    o.useCase ? `Use case: ${o.useCase.title}` : '',
     o.assistant ? `Assistant: ${o.assistant.name} (\`${o.assistant.identifier}\`)` : '',
     o.documents?.length ? `Documents: ${o.documents.map((x: any) => x.name).join(', ')}` : '',
   ]
@@ -53,11 +53,12 @@ export function registerOnboardingCommands(program: Command): void {
       createClient().postOnboarding('canvas', await dataObject((opts as { data: string }).data)), onboardingText));
 
   onboarding
-    .command('use-case <key>')
-    .description('Choose what the copilot is for (see `instructions`)')
+    .command('use-case <title>')
+    .description('What the copilot is for, in the words of the product')
     .requiredOption('--reason <text>', 'Why, in one sentence the person understands')
-    .action(withAction(async (key: unknown, opts: unknown) =>
-      createClient().postOnboarding('use-case', { useCase: key, reason: (opts as { reason: string }).reason }), onboardingText));
+    .option('--uploads <kind>', 'What its users send it besides text: images or documents')
+    .action(withAction(async (title: unknown, opts: unknown) =>
+      createClient().postOnboarding('use-case', { title, ...(opts as { reason: string; uploads?: string }) }), onboardingText));
 
   onboarding
     .command('step <text>')

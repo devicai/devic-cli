@@ -437,7 +437,7 @@ devic ws tools request <wid> <requestId>
 # Build the account's first copilot from your coding agent (progress at https://app.devic.ai/onboarding)
 devic onboarding start --agent-name "Claude Code"     # prints the instructions to follow
 devic onboarding canvas --data '{"company":{"name":"Acme","description":"…","color":"#1f6feb"}}'
-devic onboarding use-case docs_answers --reason "Your docs already answer most questions"
+devic onboarding use-case "Resolve billing doubts" --reason "Your docs already answer most of them"
 devic onboarding step "Writing the setup guide"
 devic onboarding finish --assistant <identifier> --data simulation.json
 devic onboarding status

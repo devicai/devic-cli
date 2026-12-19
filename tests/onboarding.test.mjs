@@ -69,7 +69,7 @@ test('start does not print instructions when the setup could not start', async (
 test('each step sends what the canvas expects', async () => {
   for (const [args, path, body] of [
     [['canvas', '--data', '{"company":{"name":"Acme"}}'], 'canvas', { company: { name: 'Acme' } }],
-    [['use-case', 'form_help', '--reason', 'Long forms'], 'use-case', { useCase: 'form_help', reason: 'Long forms' }],
+    [['use-case', 'Fill in a claim', '--reason', 'Long forms', '--uploads', 'images'], 'use-case', { title: 'Fill in a claim', reason: 'Long forms', uploads: 'images' }],
     [['step', 'Reading'], 'steps', { text: 'Reading' }],
     [['finish', '--assistant', 'acme', '--data', '{"simulation":{"productName":"Acme"}}'], 'finish', { assistant: 'acme', simulation: { productName: 'Acme' } }],
     [['finish', '--assistant', 'acme', '--data', '{"productName":"Acme"}'], 'finish', { assistant: 'acme', simulation: { productName: 'Acme' } }],
