@@ -66,17 +66,10 @@ test('start does not print instructions when the setup could not start', async (
   assert.equal(r.calls.length, 1);
 });
 
-test('each step sends what the canvas expects', async () => {
-  for (const [args, path, body] of [
-    [['canvas', '--data', '{"company":{"name":"Acme"}}'], 'canvas', { company: { name: 'Acme' } }],
-    [['use-case', 'Fill in a claim', '--reason', 'Long forms', '--uploads', 'images'], 'use-case', { title: 'Fill in a claim', reason: 'Long forms', uploads: 'images' }],
-    [['step', 'Reading'], 'steps', { text: 'Reading' }],
-    [['finish', '--assistant', 'acme', '--data', '{"simulation":{"productName":"Acme"}}'], 'finish', { assistant: 'acme', simulation: { productName: 'Acme' } }],
-    [['finish', '--assistant', 'acme', '--data', '{"productName":"Acme"}'], 'finish', { assistant: 'acme', simulation: { productName: 'Acme' } }],
-  ]) {
-    const r = await run(['onboarding', ...args]);
-    assert.equal(r.code, 0, r.stderr);
-    assert.equal(r.calls[0].url, `${BASE}/${path}`);
-    assert.deepEqual(r.calls[0].body, body);
-  }
+test('finish says which assistant was left and what for', async () => {
+  const r = await run(['onboarding', 'finish', '--assistant', 'acme', '--use-case', 'Fill in a claim']);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.calls[0].url, `${BASE}/finish`);
+  assert.deepEqual(r.calls[0].body, { assistant: 'acme', useCase: 'Fill in a claim' });
+  assert.notEqual((await run(['onboarding', 'finish', '--assistant', 'acme'])).code, 0);
 });

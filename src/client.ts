@@ -1705,7 +1705,7 @@ export class DevicApiClient {
     return this.request('/api/v1/onboarding/agent/instructions');
   }
 
-  async postOnboarding(what: 'agent' | 'canvas' | 'use-case' | 'steps' | 'finish', body: Record<string, unknown>): Promise<unknown> {
+  async postOnboarding(what: 'agent' | 'finish', body: Record<string, unknown>): Promise<unknown> {
     return this.request(`/api/v1/onboarding/${what}`, { method: 'POST', body: JSON.stringify(body) });
   }
 

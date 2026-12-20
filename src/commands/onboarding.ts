@@ -1,7 +1,6 @@
 import { Command } from 'commander';
-import { createClient, readJsonArg, withAction } from '../helpers.js';
+import { createClient, withAction } from '../helpers.js';
 import { md } from '../output.js';
-import { dataObject } from './workspace-shared.js';
 
 function onboardingText(d: unknown): string {
   const o = (d as any)?.onboarding;
@@ -18,11 +17,11 @@ function onboardingText(d: unknown): string {
 
 const instructionsText = (d: unknown): string => String((d as any)?.instructions ?? '');
 
-/** The account's first copilot, built by the person's coding agent while they watch it in the console. */
+/** The account's first copilot, built by the person's coding agent inside their own product. */
 export function registerOnboardingCommands(program: Command): void {
   const onboarding = program
     .command('onboarding')
-    .description("Build the account's first copilot from your coding agent, with the progress shown in Devic");
+    .description("Add the account's first copilot to the product in this repository, from your coding agent");
 
   onboarding
     .command('status')
@@ -46,33 +45,12 @@ export function registerOnboardingCommands(program: Command): void {
     .action(withAction(async () => createClient().getOnboardingInstructions(), instructionsText));
 
   onboarding
-    .command('canvas')
-    .description('Show the company on the page: name, description and colour')
-    .requiredOption('--data <json|file|->', '{"company":{"name":"…","description":"…","color":"#1f6feb"}}')
-    .action(withAction(async (opts: unknown) =>
-      createClient().postOnboarding('canvas', await dataObject((opts as { data: string }).data)), onboardingText));
-
-  onboarding
-    .command('use-case <title>')
-    .description('What the copilot is for, in the words of the product')
-    .requiredOption('--reason <text>', 'Why, in one sentence the person understands')
-    .option('--uploads <kind>', 'What its users send it besides text: images or documents')
-    .action(withAction(async (title: unknown, opts: unknown) =>
-      createClient().postOnboarding('use-case', { title, ...(opts as { reason: string; uploads?: string }) }), onboardingText));
-
-  onboarding
-    .command('step <text>')
-    .description('Tell the person what you are doing now')
-    .action(withAction(async (text: unknown) => createClient().postOnboarding('steps', { text }), onboardingText));
-
-  onboarding
     .command('finish')
-    .description('Deliver the assistant, with the sample screen it is shown on')
+    .description('Say which assistant you left working, once you have tested it')
     .requiredOption('--assistant <identifier>', 'The assistant you created')
-    .requiredOption('--data <json|file|->', '{"simulation":{…}} (see `instructions`)')
+    .requiredOption('--use-case <title>', 'What it is for, in a few words of the product')
     .action(withAction(async (opts: unknown) => {
-      const o = opts as { assistant: string; data: string };
-      const data = (await readJsonArg(o.data, '--data')) as Record<string, unknown>;
-      return createClient().postOnboarding('finish', { assistant: o.assistant, simulation: data?.simulation ?? data });
+      const { assistant, useCase } = opts as { assistant: string; useCase: string };
+      return createClient().postOnboarding('finish', { assistant, useCase });
     }, (d) => [md.success('The assistant is ready.'), onboardingText(d)].join('\n\n')));
 }

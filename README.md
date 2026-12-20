@@ -434,12 +434,9 @@ devic ws tools run <wid> <connectionId> GMAIL_FETCH_EMAILS --data '{"max_results
 devic ws tools run <wid> <connectionId> GMAIL_SEND_EMAIL --data mail.json --wait    # prints the approval link, waits, runs once
 devic ws tools request <wid> <requestId>
 
-# Build the account's first copilot from your coding agent (progress at https://app.devic.ai/onboarding)
+# Add the account's first copilot to the product in this repository, from your coding agent
 devic onboarding start --agent-name "Claude Code"     # prints the instructions to follow
-devic onboarding canvas --data '{"company":{"name":"Acme","description":"…","color":"#1f6feb"}}'
-devic onboarding use-case "Resolve billing doubts" --reason "Your docs already answer most of them"
-devic onboarding step "Writing the setup guide"
-devic onboarding finish --assistant <identifier> --data simulation.json
+devic onboarding finish --assistant <identifier> --use-case "Resolve billing doubts"
 devic onboarding status
 
 # Onboarding discovery run by your coding agent: the email stays on this computer
