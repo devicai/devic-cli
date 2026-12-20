@@ -562,10 +562,10 @@ export class DevicApiClient {
     return this.request(`/api/v1/tenant-tiers/${encodeURIComponent(tierId)}`, { method: 'DELETE' });
   }
 
-  async testTool(toolServerId: string, toolName: string, parameters: Record<string, unknown>): Promise<unknown> {
+  async testTool(toolServerId: string, toolName: string, parameters: Record<string, unknown>, metadata?: Record<string, unknown>): Promise<unknown> {
     return this.request(`/api/v1/tool-servers/${toolServerId}/tools/${toolName}/test`, {
       method: 'POST',
-      body: JSON.stringify({ parameters }),
+      body: JSON.stringify({ parameters, ...(metadata && { metadata }) }),
     });
   }
 
