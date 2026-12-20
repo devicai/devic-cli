@@ -209,9 +209,14 @@ const ASSISTANT_SCHEMA: Schema = {
     'maxChatMessages',
     'maxToolResponseInputTokens',
     'contextManagement',
+    'tenantIntegrations',
     'isCustom',
   ],
   aliases: {
+    integrations: {
+      suggestion:
+        'Use `tenantIntegrations: { enabled: true, apps: [{ slug: "gmail" }] }`: the apps each end user connects from the chat.',
+    },
     project: PROJECT_ID_HINT,
     project_id: PROJECT_ID_HINT,
     projectid: PROJECT_ID_HINT,

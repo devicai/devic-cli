@@ -501,12 +501,14 @@ export function registerToolServerCommands(program: Command): void {
     .command('test <toolServerId> <toolName>')
     .description('Test a tool call with parameters')
     .requiredOption('--from-json <file>', 'Read test parameters from JSON file (- for stdin)')
+    .option('--metadata-from-json <file>', 'Read the conversation metadata from JSON file: the values of {{field}} in the URL, the endpoint and the authentication')
     .action(
       withAction(async (toolServerId: unknown, toolName: unknown, opts: unknown) => {
-        const o = opts as { fromJson: string };
+        const o = opts as { fromJson: string; metadataFromJson?: string };
         const client = createClient();
         const data = await readJsonInput(o.fromJson);
-        return client.testTool(toolServerId as string, toolName as string, data);
+        const metadata = o.metadataFromJson ? await readJsonInput(o.metadataFromJson) : undefined;
+        return client.testTool(toolServerId as string, toolName as string, data, metadata);
       }, (d) => {
         const r = d as any;
         const lines = [md.h(2, 'Tool Test Result'), ''];

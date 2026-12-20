@@ -191,8 +191,9 @@ export class DevicApiClient {
         } else {
           errorData = {
             statusCode: typeof body?.statusCode === 'number' ? body.statusCode : response.status,
+            // `hint`: what the developer can do, when `message` is written for end users.
             message: withValidationDetails(
-              body?.message ?? response.statusText,
+              (typeof body?.hint === 'string' && body.hint) || (body?.message ?? response.statusText),
               body?.details?.validationErrors,
             ),
             error: typeof body?.error === 'string' ? body.error : undefined,
@@ -542,10 +543,30 @@ export class DevicApiClient {
     return this.request(`/api/v1/tool-servers/${toolServerId}/tools/${toolName}`, { method: 'DELETE' });
   }
 
-  async testTool(toolServerId: string, toolName: string, parameters: Record<string, unknown>): Promise<unknown> {
+  async listTenantTiers(): Promise<unknown> {
+    return this.request(`/api/v1/tenant-tiers`);
+  }
+
+  async getTenantTier(tierId: string): Promise<unknown> {
+    return this.request(`/api/v1/tenant-tiers/${encodeURIComponent(tierId)}`);
+  }
+
+  async createTenantTier(data: Record<string, unknown>): Promise<unknown> {
+    return this.request(`/api/v1/tenant-tiers`, { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async updateTenantTier(tierId: string, data: Record<string, unknown>): Promise<unknown> {
+    return this.request(`/api/v1/tenant-tiers/${encodeURIComponent(tierId)}`, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  async deleteTenantTier(tierId: string): Promise<unknown> {
+    return this.request(`/api/v1/tenant-tiers/${encodeURIComponent(tierId)}`, { method: 'DELETE' });
+  }
+
+  async testTool(toolServerId: string, toolName: string, parameters: Record<string, unknown>, metadata?: Record<string, unknown>): Promise<unknown> {
     return this.request(`/api/v1/tool-servers/${toolServerId}/tools/${toolName}/test`, {
       method: 'POST',
-      body: JSON.stringify({ parameters }),
+      body: JSON.stringify({ parameters, ...(metadata && { metadata }) }),
     });
   }
 
@@ -1673,6 +1694,20 @@ export class DevicApiClient {
 
   async getWorkspaceToolRequest(wid: string, id: string): Promise<unknown> {
     return this.ws(`/${seg(wid)}/tool-requests/${seg(id)}`);
+  }
+
+  // Guided setup of a new account, run by the person's coding agent
+
+  async getOnboarding(): Promise<unknown> {
+    return this.request('/api/v1/onboarding');
+  }
+
+  async getOnboardingInstructions(): Promise<unknown> {
+    return this.request('/api/v1/onboarding/agent/instructions');
+  }
+
+  async postOnboarding(what: 'agent' | 'finish', body: Record<string, unknown>): Promise<unknown> {
+    return this.request(`/api/v1/onboarding/${what}`, { method: 'POST', body: JSON.stringify(body) });
   }
 
   // Discovery onboarding run by the person's coding agent (agent mode)

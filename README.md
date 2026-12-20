@@ -155,6 +155,20 @@ devic agents costs monthly <agentId> --start-month 2024-01 --end-month 2024-06
 devic agents costs summary <agentId>
 ```
 
+### Tenant tiers
+
+Plans (usage limits) you give to your own customers.
+
+```bash
+devic tenant-tiers list
+devic tenant-tiers get pro
+devic tenant-tiers create --from-json tier.json
+devic tenant-tiers update pro --from-json changes.json
+devic tenant-tiers delete pro
+```
+
+`tier.json`: `{"tierId":"pro","name":"Pro","rules":[{"scope":"tenant","metric":"cost","windowUnit":"month","windowEvery":1,"limit":20}]}`. `metric` is `cost` (USD) or `tokens`; `scope` is `tenant` or `subtenant`.
+
 ### Tool Servers
 
 ```bash
@@ -419,6 +433,11 @@ devic ws tools list <wid> <connectionId>                                        
 devic ws tools run <wid> <connectionId> GMAIL_FETCH_EMAILS --data '{"max_results":20}'
 devic ws tools run <wid> <connectionId> GMAIL_SEND_EMAIL --data mail.json --wait    # prints the approval link, waits, runs once
 devic ws tools request <wid> <requestId>
+
+# Add the account's first copilot to the product in this repository, from your coding agent
+devic onboarding start --agent-name "Claude Code"     # prints the instructions to follow
+devic onboarding finish --assistant <identifier> --use-case "Resolve billing doubts"
+devic onboarding status
 
 # Onboarding discovery run by your coding agent: the email stays on this computer
 devic ws discovery start --mailbox-source gmail --mailbox-email me@acme.com --agent-name "Claude Code"
