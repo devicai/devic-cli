@@ -191,8 +191,9 @@ export class DevicApiClient {
         } else {
           errorData = {
             statusCode: typeof body?.statusCode === 'number' ? body.statusCode : response.status,
+            // `hint`: what the developer can do, when `message` is written for end users.
             message: withValidationDetails(
-              body?.message ?? response.statusText,
+              (typeof body?.hint === 'string' && body.hint) || (body?.message ?? response.statusText),
               body?.details?.validationErrors,
             ),
             error: typeof body?.error === 'string' ? body.error : undefined,
