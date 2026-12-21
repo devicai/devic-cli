@@ -210,6 +210,7 @@ const ASSISTANT_SCHEMA: Schema = {
     'maxToolResponseInputTokens',
     'contextManagement',
     'tenantIntegrations',
+    'memory',
     'isCustom',
   ],
   aliases: {
