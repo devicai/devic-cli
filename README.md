@@ -164,10 +164,13 @@ devic tenant-tiers list
 devic tenant-tiers get pro
 devic tenant-tiers create --from-json tier.json
 devic tenant-tiers update pro --from-json changes.json
+devic tenant-tiers update pro --remove-rule subtenant:cost:day
 devic tenant-tiers delete pro
 ```
 
 `tier.json`: `{"tierId":"pro","name":"Pro","rules":[{"scope":"tenant","metric":"cost","windowUnit":"month","windowEvery":1,"limit":20}]}`. `metric` is `cost` (USD) or `tokens`; `scope` is `tenant` or `subtenant`.
+
+`update` applies at once to every tenant on the plan and keeps the usage already counted. `"rules"` in `--from-json` replaces the whole list; `--remove-rule scope:metric:windowUnit[:windowEvery]` (repeatable) drops just the matching rules and leaves the rest. Without the count it matches any `windowEvery`; a rule that is not on the plan is an error and nothing is changed.
 
 ### Tool Servers
 
