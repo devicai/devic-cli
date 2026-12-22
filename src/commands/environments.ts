@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import {
   createClient,
   withAction,
@@ -18,6 +18,7 @@ interface EnvironmentDto {
   projectId?: string;
   envVars?: Record<string, string>;
   sandboxConfig?: Record<string, unknown>;
+  sandboxLinkAccess?: string;
   shellpilotConfig?: Record<string, unknown>;
   creationTimestampMs?: number;
   lastEditTimestampMs?: number;
@@ -54,6 +55,7 @@ function formatEnvironment(e: EnvironmentDto): string {
         perTenantSnapshots: sb.perTenantSnapshots ?? false,
         autoExtend: sb.autoExtend ?? false,
         persistAfterSessionClose: sb.persistAfterSessionClose ?? false,
+        linkAccess: e.sandboxLinkAccess ?? 'inherit',
         publicUrl: sb.publicUrl ?? '-',
         startCommand: sb.startCommand ?? '-',
       },
@@ -142,6 +144,25 @@ export function registerEnvironmentCommands(program: Command): void {
         return client.getEnvironment(id);
       }, (d) => formatEnvironment(d as EnvironmentDto)),
     );
+
+  environments
+    .command('link-access <environment>')
+    .description('Set link access for a shared sandbox snapshot. Public allows anyone to use it.')
+    .addOption(new Option('--access <mode>', 'Link access policy')
+      .choices(['inherit', 'public', 'signed', 'authenticated']).makeOptionMandatory())
+    .action(withAction(async (environment: unknown, opts: unknown) => {
+      const client = createClient();
+      const id = await resolveEnvironmentId(client, environment as string);
+      return client.setEnvironmentLinkAccess(id, (opts as { access: string }).access);
+    }, (d) => md.props(d as Record<string, unknown>, { pick: ['access', 'effectiveAccess'] })));
+
+  environments
+    .command('link <environment>')
+    .description('Get a sandbox URL. Signed URLs are temporary credentials. Keep them out of logs.')
+    .action(withAction(async (environment: unknown) => {
+      const client = createClient();
+      return client.getEnvironmentLink(await resolveEnvironmentId(client, environment as string));
+    }, (d) => md.props(d as Record<string, unknown>, { pick: ['access', 'url', 'expiresAt'] })));
 
   // environments create
   addSkipValidationOption(

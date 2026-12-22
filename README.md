@@ -619,11 +619,21 @@ devic environments snapshot tenants "Reporting box"       # per-tenant snapshots
 devic environments snapshot init-tenant "Reporting box" acme
 devic environments snapshot delete-tenant "Reporting box" acme
 
+# Shared Devic Sandbox snapshots
+devic environments link-access "Reporting box" --access authenticated
+devic environments link "Reporting box"
+
 # History and tooling
 devic environments sessions list "Reporting box"
 devic environments sessions get "Reporting box" <sessionId>
 devic environments clis "Reporting box"
 ```
+
+A shared sandbox link can follow provider settings (`inherit`), allow any
+visitor (`public`), expire after a short time (`signed`) or require the
+visitor's Devic sign-in and environment permission (`authenticated`).
+Anyone with a signed link can use it until expiry. Avoid logging its output.
+Changing a policy does not invalidate previously issued temporary links.
 
 ### Sandboxes
 
