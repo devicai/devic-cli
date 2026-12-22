@@ -543,6 +543,21 @@ export class DevicApiClient {
     return this.request(`/api/v1/tool-servers/${toolServerId}/tools/${toolName}`, { method: 'DELETE' });
   }
 
+  // The gateway owns authentication and tenant scope. Never forward a service
+  // credential, clientUID header or an arbitrary API path from command input.
+  async evaluation(path: string[], options: { query?: Query; method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<unknown> {
+    for (const id of path) {
+      if (!id || id === '.' || id === '..' || /[/?#%\\\x00-\x1f]/.test(id)) {
+        throw new Error('Invalid evaluation resource ID');
+      }
+    }
+    const route = path.map(seg).join('/');
+    return this.request('/api/v1/evals/' + route + queryString(options.query), {
+      method: options.method ?? 'GET',
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    });
+  }
+
   async listTenantTiers(): Promise<unknown> {
     return this.request(`/api/v1/tenant-tiers`);
   }

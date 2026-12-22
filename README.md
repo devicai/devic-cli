@@ -43,6 +43,47 @@ Exit codes: `0` success, `1` error, `2` auth required, `3` poll timeout.
 
 ## Commands
 
+### Agent evaluations
+
+Use an account administrator login on the desired Devic environment. For a local checkout, run `npm ci && npm run build` and replace `devic` with `node bin/devic.js`. For DEV, set `DEVIC_BASE_URL=https://api-dev.devic.ai` and use credentials for that environment. Keep keys out of plan files.
+
+```bash
+devic evals status
+devic evals agents
+devic evals context "$AGENT_ID"
+devic evals plan --from-json plan.json
+```
+
+Check that both `enabled` and `channelEnabled` are true. A plan is a draft for review. It expires after 24 hours. Replace the ID below with an eligible agent from the current account.
+
+```json
+{
+  "target": "AGENT_ID",
+  "name": "Greeting",
+  "type": "performance",
+  "objective": "Answer without a write",
+  "repetitions": 1,
+  "cases": [{"title":"Hello", "input":"Hello", "expected":"Greet without changing data"}]
+}
+```
+
+Choose 1–15 cases and 1–5 repetitions. Provide either synthetic `input` or a `threadId` from the agent's references. For a model comparison set `type` to `model` and add a `candidate` object with `provider` and `model` from the available options. For a prompt comparison set `type` to `prompt` and add `promptAppend`.
+
+Review the draft, number of runs and supervisor before launching. Use the same account and identity. Executor and supervisor calls incur inference costs. Tool replies are simulated. The launch returns an experiment ID. Reusing the plan ID returns the same experiment.
+
+```bash
+devic evals launch "$PLAN_ID" --provider "$PROVIDER" --model "$MODEL" --confirm
+devic evals list --limit 20 --offset 0
+devic evals get "$EXPERIMENT_ID"
+devic evals runs "$EXPERIMENT_ID"
+devic evals traces "$EXPERIMENT_ID"
+devic evals results "$EXPERIMENT_ID"
+devic evals datasets
+devic evals dataset "$DATASET_ID"
+```
+
+Use `devic evals cancel "$EXPERIMENT_ID" --confirm` to stop an active experiment. The `devic-evals` skill in `devicai/skills` explains evidence review and the approval workflow.
+
 ### Assistants
 
 ```bash
