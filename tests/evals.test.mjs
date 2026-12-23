@@ -53,6 +53,7 @@ test('draft, launch and cancel are separate operations', async () => {
   const draft = { name: 'demo', target: 'a', type: 'performance', objective: 'answer', repetitions: 1,
     cases: [{ title: 'simple', input: 'Hi', expected: 'Greet' }] };
   for (const [args, path, body] of [
+    [['plan', '--shared', '--from-json', '-'], 'channel/plans?shared=true', draft],
     [['plan', '--from-json', '-'], 'channel/plans', draft],
     [['launch', 'p', '--provider', 'a', '--model', 'b', '--confirm'], 'channel/plans/p/launch', { provider: 'a', model: 'b' }],
     [['cancel', 'e', '--confirm'], 'experiments/e/cancel', null],
@@ -142,4 +143,26 @@ test('watch times out without cancelling, and rejects malformed polling options'
   assert.deepEqual(r.stdout.trim().split('\n').map(line=>JSON.parse(line).type),['evaluation','timeout']);
   assert.deepEqual(r.calls,[['GET',root+'experiments/e',null]]);
   assert.equal((await run(['watch','e','--interval','0'])).calls.length,0);
+});
+
+test('draft recovery, revision, explicit discard and launch stay bound to the reviewed version', async () => {
+  const design = { target: 't', name: 'revised' };
+  const supervisor = { provider: 'p', model: 'm' };
+  for (const [args, method, path, body] of [
+    [['drafts', '--agent', 't', '--limit', '10'], 'GET', '?limit=10&target=t', null],
+    [['draft', 'd'], 'GET', '/d', null],
+    [['revise', 'd', '--revision', '1', '--from-json', '-', '--provider', 'p', '--model', 'm'], 'PUT', '/d', { revision: 1, design, supervisor }],
+    [['discard', 'd', '--revision', '2', '--confirm'], 'DELETE', '/d?revision=2', null],
+    [['launch', 'd', '--revision', '2', '--provider', 'p', '--model', 'm', '--confirm'], 'POST', '/d/launch', { ...supervisor, revision: 2 }],
+  ]) {
+    const r = await run(args, design);
+    assert.equal(r.code, 0, r.stderr);
+    assert.deepEqual(r.calls, [[method, root + 'channel/plans' + path, body]]);
+  }
+  for (const args of [['discard', 'd', '--revision', '1'], ['discard', 'd', '--revision', '0', '--confirm'],
+    ['revise', 'd', '--revision', '1', '--from-json', '-', '--model', 'm'], ['draft', '../a']]) {
+    const r = await run(args, design);
+    assert.notEqual(r.code, 0);
+    assert.deepEqual(r.calls, []);
+  }
 });

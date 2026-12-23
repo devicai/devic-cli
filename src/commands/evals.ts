@@ -12,6 +12,13 @@ function seconds(value: string) {
   return Number(value);
 }
 
+function revision(value: string) {
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new InvalidArgumentError('Expected a positive draft revision.');
+  }
+  return Number(value);
+}
+
 function pagination(command: Command) {
   const count = (value: string) => {
     if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
@@ -50,7 +57,8 @@ export function registerEvaluationCommands(program: Command): void {
   ev.command('context <agentId>').description('Show recent references, model choices and recommended supervisor')
     .action(withAction(async id => createClient().evaluation(['channel', 'agents', String(id)])));
 
-  ev.command('plan').description('Validate a draft for review (expires after 24h). Starts no runs')
+  ev.command('plan').description('Save a server draft for review. Starts no runs')
+    .option('--shared', 'Allow other administrators of this account, including the console, to review, edit and launch')
     .requiredOption('--from-json <file>', 'Plan with target, name, objective, type, repetitions and cases (- for stdin)')
     .addHelpText('after', [
       'Types: performance, model (add candidate with provider and model), prompt (add promptAppend).',
@@ -59,17 +67,49 @@ export function registerEvaluationCommands(program: Command): void {
     ].join('\n'))
     .action(withAction(async opts => {
       const body = await readJsonInput((opts as { fromJson: string }).fromJson);
-      return createClient().evaluation(['channel', 'plans'], { method: 'POST', body });
+      return createClient().evaluation(['channel', 'plans'], { method: 'POST', body, query: { shared: (opts as { shared?: boolean }).shared || undefined } });
+    }));
+  pagination(ev.command('drafts').description('List my saved evaluation drafts')
+    .option('--agent <id>', 'Only drafts for this agent'))
+    .action(withAction(async opts => createClient().evaluation(['channel', 'plans'], {
+      query: { ...page(opts), target: (opts as { agent?: string }).agent },
+    })));
+  ev.command('draft <planId>').description('Read a saved design, supervisor, run count and revision')
+    .action(withAction(async id => createClient().evaluation(['channel', 'plans', String(id)])));
+  ev.command('revise <planId>').description('Replace a draft with a complete design for the same agent. Starts no runs')
+    .requiredOption('--revision <n>', 'Current revision from evals draft', revision)
+    .requiredOption('--from-json <file>', 'Complete design as for evals plan (- for stdin)')
+    .option('--provider <id>', 'Change the supervisor provider together with --model')
+    .option('--model <id>', 'Change the supervisor model together with --provider')
+    .action(withAction(async (id, opts) => {
+      const { revision, fromJson, provider, model } = opts as {
+        revision: number; fromJson: string; provider?: string; model?: string;
+      };
+      if (!!provider !== !!model) throw new Error('Specify both --provider and --model.');
+      const design = await readJsonInput(fromJson);
+      return createClient().evaluation(['channel', 'plans', String(id)], {
+        method: 'PUT', body: { revision, design, ...(provider && { supervisor: { provider, model } }) },
+      });
+    }));
+  ev.command('discard <planId>').description('Discard a saved draft without launching')
+    .requiredOption('--revision <n>', 'Current revision from evals draft', revision)
+    .option('--confirm', 'Confirm draft deletion')
+    .action(withAction(async (id, opts) => {
+      confirm(opts);
+      return createClient().evaluation(['channel', 'plans', String(id)], {
+        method: 'DELETE', query: { revision: (opts as { revision: number }).revision },
+      });
     }));
   ev.command('launch <planId>').description('Launch an approved draft. Executor and supervisor calls may incur costs')
     .requiredOption('--provider <id>', 'Supervisor provider from the plan')
     .requiredOption('--model <id>', 'Supervisor model from that provider')
+    .option('--revision <n>', 'Reviewed revision (required after edits)', revision)
     .option('--confirm', 'Confirm the reviewed plan and supervisor')
     .action(withAction(async (id, opts) => {
       confirm(opts);
-      const { provider, model } = opts as { provider: string; model: string };
+      const { provider, model, revision } = opts as { provider: string; model: string; revision?: number };
       return createClient().evaluation(['channel', 'plans', String(id), 'launch'], {
-        method: 'POST', body: { provider, model },
+        method: 'POST', body: { provider, model, revision },
       });
     }));
 
