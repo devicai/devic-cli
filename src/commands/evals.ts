@@ -1,5 +1,16 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Command, InvalidArgumentError } from 'commander';
 import { createClient, readJsonInput, withAction } from '../helpers.js';
+import { inspectRun, kpis } from './evalMetrics.js';
+import { statusLine } from '../output.js';
+import { EXIT_CODES } from '../types.js';
+
+function seconds(value: string) {
+  if (!/^[0-9]+$/.test(value) || Number(value) < 1 || Number(value) > 86400) {
+    throw new InvalidArgumentError('Expected 1–86400 seconds.');
+  }
+  return Number(value);
+}
 
 function pagination(command: Command) {
   const count = (value: string) => {
@@ -68,6 +79,27 @@ export function registerEvaluationCommands(program: Command): void {
     .action(withAction(async id => createClient().evaluation(['experiments', String(id)])));
   pagination(ev.command('runs <experimentId>').description('List runs in an experiment'))
     .action(withAction(async (id, opts) => createClient().evaluation(['experiments', String(id), 'runs'], { query: page(opts) })));
+  ev.command('run <experimentId> <runId>').description('Show one timeline, latest grade and run billing')
+    .action(withAction(async (id, runId) =>
+      inspectRun(await createClient().evaluation(['experiments', String(id)]), String(runId))));
+  ev.command('kpis <experimentId>').description('Show progress, latest grades, timing, tokens, spend and goal checks')
+    .action(withAction(async id => kpis(await createClient().evaluation(['experiments', String(id)]))));
+  ev.command('watch <experimentId>').description('Stream experiment KPIs until finished, review required or timeout')
+    .option('--interval <seconds>', 'Poll interval', seconds, 10)
+    .option('--timeout <seconds>', 'Maximum monitoring time', seconds, 120)
+    .action(withAction(async (id, opts) => {
+      const { interval, timeout } = opts as { interval: number; timeout: number };
+      const client = createClient();
+      const until = Date.now() + timeout * 1000;
+      do {
+        const metrics = kpis(await client.evaluation(['experiments', String(id)]));
+        statusLine('evaluation', metrics);
+        if (!['running', 'grading'].includes(metrics.status)) return;
+        await sleep(Math.min(interval * 1000, Math.max(0, until - Date.now())));
+      } while (Date.now() < until);
+      statusLine('timeout', { experimentId: String(id) });
+      process.exitCode = EXIT_CODES.POLL_TIMEOUT;
+    }));
   ev.command('results <experimentId>').description('Inspect grading results and revisions')
     .action(withAction(async id => createClient().evaluation(['experiments', String(id), 'results'])));
   ev.command('traces <experimentId>').description('Inspect the native supervisor calls, evidence, timings and usage')
