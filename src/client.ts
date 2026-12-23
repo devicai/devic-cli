@@ -545,7 +545,7 @@ export class DevicApiClient {
 
   // The gateway owns authentication and tenant scope. Never forward a service
   // credential, clientUID header or an arbitrary API path from command input.
-  async evaluation(path: string[], options: { query?: Query; method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<unknown> {
+  async evaluation(path: string[], options: { query?: Query; method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown } = {}): Promise<unknown> {
     for (const id of path) {
       if (!id || id === '.' || id === '..' || /[/?#%\\\x00-\x1f]/.test(id)) {
         throw new Error('Invalid evaluation resource ID');

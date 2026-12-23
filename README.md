@@ -54,7 +54,7 @@ devic evals context "$AGENT_ID"
 devic evals plan --from-json plan.json
 ```
 
-Check that both `enabled` and `channelEnabled` are true. A plan is a draft for review. It expires after 24 hours. Replace the ID below with an eligible agent from the current account.
+Check that both `enabled` and `channelEnabled` are true. A plan is a draft for review. The server keeps it under your account and user until launch or discard. Older drafts can have an explicit expiry. To work across a CLI API key and a browser login, use `devic evals plan --shared --from-json plan.json`. This lets other administrators in the same account read, revise, launch and discard it in **Evaluations → Saved drafts**. Omit `--shared` to keep it private to the current identity. Replace the ID below with an eligible agent from the current account.
 
 ```json
 {
@@ -69,10 +69,20 @@ Check that both `enabled` and `channelEnabled` are true. A plan is a draft for r
 
 Choose 1–15 cases and 1–5 repetitions. Provide either synthetic `input` or a `threadId` from the agent's references. For a model comparison set `type` to `model` and add a `candidate` object with `provider` and `model` from the available options. For a prompt comparison set `type` to `prompt` and add `promptAppend`.
 
-Review the draft, number of runs and supervisor before launching. Use the same account and identity. Executor and supervisor calls incur inference costs. Tool replies are simulated. The launch returns an experiment ID. Reusing the plan ID returns the same experiment.
+Recover the same draft from any screen, browser or CLI with the same identity. Use the full returned `design` as the starting point for edits. An edit increments the revision and requires fresh approval. Read the draft again if a concurrent edit causes a conflict.
 
 ```bash
-devic evals launch "$PLAN_ID" --provider "$PROVIDER" --model "$MODEL" --confirm
+devic evals drafts --agent "$AGENT_ID"
+devic evals draft "$PLAN_ID"
+devic evals revise "$PLAN_ID" --revision "$REVISION" --from-json updated-design.json
+```
+
+To remove a draft on explicit request, use `devic evals discard "$PLAN_ID" --revision "$REVISION" --confirm`.
+
+Review the draft, number of runs and supervisor before launching. Use the same account and, for private drafts, the same identity. To change the supervisor on a shared draft, pass both `--provider` and `--model` to `revise` and review again. Executor and supervisor calls incur inference costs. Tool replies are simulated. The launch returns an experiment ID. Reusing the plan ID returns the same experiment.
+
+```bash
+devic evals launch "$PLAN_ID" --revision "$REVISION" --provider "$PROVIDER" --model "$MODEL" --confirm
 devic evals list --limit 20 --offset 0
 devic evals kpis "$EXPERIMENT_ID"
 devic -o json evals watch "$EXPERIMENT_ID" --interval 10 --timeout 60
