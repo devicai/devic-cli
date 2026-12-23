@@ -74,13 +74,20 @@ Review the draft, number of runs and supervisor before launching. Use the same a
 ```bash
 devic evals launch "$PLAN_ID" --provider "$PROVIDER" --model "$MODEL" --confirm
 devic evals list --limit 20 --offset 0
+devic evals kpis "$EXPERIMENT_ID"
+devic -o json evals watch "$EXPERIMENT_ID" --interval 10 --timeout 60
 devic evals get "$EXPERIMENT_ID"
 devic evals runs "$EXPERIMENT_ID"
+devic evals run "$EXPERIMENT_ID" "$RUN_ID"
 devic evals traces "$EXPERIMENT_ID"
 devic evals results "$EXPERIMENT_ID"
 devic evals datasets
 devic evals dataset "$DATASET_ID"
 ```
+
+`kpis` summarizes the full experiment without printing its timelines. Pass rate uses the latest verdict per graded completed run, with reviews in the denominator. Mean message gaps, time from host start to last turn and executor tokens use completed runs. Missing measurements are null. Billing includes final grading. The service's goal report can use different criteria. `run` selects one timeline, latest grade and run billing. Both commands filter the full response locally.
+
+`watch` prints one JSON line per sample with `-o json`. It polls while running or grading, every 10 seconds for up to 120 seconds by default. Exit 3 means polling timed out. Resume with the same ID. The experiment keeps running.
 
 Use `devic evals cancel "$EXPERIMENT_ID" --confirm` to stop an active experiment. The `devic-evals` skill in `devicai/skills` explains evidence review and the approval workflow.
 
