@@ -26,15 +26,33 @@ export function base64UrlEncode(buf: Buffer): string {
     .replace(/\//g, '_');
 }
 
+/**
+ * How to open `url` in the default browser on `platform`.
+ *
+ * On Windows the URL must not go through `cmd`: `cmd /c start "" <url>`
+ * splits the command at every `&`, so the browser got
+ * `/oauth/authorize?client_id=devic-cli` and nothing else (no redirect_uri,
+ * no PKCE) and the authorize page failed. `rundll32` receives the URL as one
+ * argument, with no shell in between.
+ */
+export function browserCommand(
+  url: string,
+  platform: NodeJS.Platform = process.platform,
+): { command: string; args: string[] } {
+  if (platform === 'darwin') return { command: 'open', args: [url] };
+  if (platform === 'win32') {
+    return { command: 'rundll32', args: ['url.dll,FileProtocolHandler', url] };
+  }
+  return { command: 'xdg-open', args: [url] };
+}
+
 export function openBrowser(url: string): void {
-  const platform = process.platform;
-  const command =
-    platform === 'darwin' ? 'open'
-    : platform === 'win32' ? 'cmd'
-    : 'xdg-open';
-  const args = platform === 'win32' ? ['/c', 'start', '""', url] : [url];
+  const { command, args } = browserCommand(url);
   try {
-    spawn(command, args, { detached: true, stdio: 'ignore' }).unref();
+    const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+    // A missing opener (no xdg-open on a server) is reported asynchronously.
+    child.on('error', () => {});
+    child.unref();
   } catch {
     // ignore — user can copy/paste the URL
   }
